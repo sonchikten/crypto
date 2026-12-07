@@ -1,8 +1,8 @@
 using System.Numerics;
 
-namespace CryptoCourse.Crypto;
+namespace Lab.Crypto;
 
-//RC5-32
+//RC5-32/r/b
 public sealed class RC5 : ISymmetricCipher
 {
     private const uint P32 = 0xB7E15163; // Odd((e - 2) * 2^32)
@@ -25,10 +25,10 @@ public sealed class RC5 : ISymmetricCipher
     {
         ArgumentNullException.ThrowIfNull(key);
         if (key.Length > 255)
-            throw new ArgumentException("Длина ключа RC5 — не более 255 байт.", nameof(key));
+            throw new ArgumentException("Длина ключа RC5 должна быть не более 255 байт.", nameof(key));
 
-        int b = key.Length;
-        int c = Math.Max(1, (b + 3) / 4);
+        int b = key.Length; //длина ключа в байтах 
+        int c = Math.Max(1, (b + 3) / 4); //количество 32битных слов, необходимых для ключа 
         int t = 2 * (_rounds + 1);
 
         var l = new uint[c];

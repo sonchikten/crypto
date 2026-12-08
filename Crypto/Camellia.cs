@@ -10,22 +10,22 @@ public sealed class Camellia : ISymmetricCipher
 {
     private static readonly byte[] S1 =
     {
-        112,130, 44,236,179, 39,192,229,228,133, 87, 53,234, 12,174, 65,
-         35,239,107,147, 69, 25,165, 33,237, 14, 79, 78, 29,101,146,189,
-        134,184,175,143,124,235, 31,206, 62, 48,220, 95, 94,197, 11, 26,
-        166,225, 57,202,213, 71, 93, 61,217, 1, 90,214, 81, 86,108, 77,
-        139, 13,154,102,251,204,176, 45,116, 18, 43, 32,240,177,132,153,
-        223, 76,203,194, 52,126,118, 5,109,183,169, 49,209, 23, 4,215,
-         20, 88, 58, 97,222, 27, 17, 28, 50, 15,156, 22, 83, 24,242, 34,
-        254, 68,207,178,195,181,122,145, 36, 8,232,168, 96,252,105, 80,
-        170,208,160,125,161,137, 98,151, 84, 91, 30,149,224,255,100,210,
-         16,196, 0, 72,163,247,117,219,138, 3,230,218, 9, 63,221,148,
-        135, 92,131, 2,205, 74,144, 51,115,103,246,243,157,127,191,226,
-         82,155,216, 38,200, 55,198, 59,129,150,111, 75, 19,190, 99, 46,
-        233,121,167,140,159,110,188,142, 41,245,249,182, 47,253,180, 89,
-        120,152, 6,106,231, 70,113,186,212, 37,171, 66,136,162,141,250,
-        114, 7,185, 85,248,238,172, 10, 54, 73, 42,104, 60, 56,241,164,
-         64, 40,211,123,187,201, 67,193, 21,227,173,244,119,199,128,158
+        112, 130, 44, 236, 179, 39, 192, 229, 228, 133, 87, 53, 234, 12, 174, 65,
+        35, 239, 107, 147, 69, 25, 165, 33, 237, 14, 79, 78, 29, 101, 146, 189,
+        134, 184, 175, 143, 124, 235, 31, 206, 62, 48, 220, 95, 94, 197, 11, 26,
+        166, 225, 57, 202, 213, 71, 93, 61, 217, 1, 90, 214, 81, 86, 108, 77,
+        139, 13, 154, 102, 251, 204, 176, 45, 116, 18, 43, 32, 240, 177, 132, 153,
+        223, 76, 203, 194, 52, 126, 118, 5, 109, 183, 169, 49, 209, 23, 4, 215,
+        20, 88, 58, 97, 222, 27, 17, 28, 50, 15, 156, 22, 83, 24, 242, 34,
+        254, 68, 207, 178, 195, 181, 122, 145, 36, 8, 232, 168, 96, 252, 105, 80,
+        170, 208, 160, 125, 161, 137, 98, 151, 84, 91, 30, 149, 224, 255, 100, 210,
+        16, 196, 0, 72, 163, 247, 117, 219, 138, 3, 230, 218, 9, 63, 221, 148,
+        135, 92, 131, 2, 205, 74, 144, 51, 115, 103, 246, 243, 157, 127, 191, 226,
+        82, 155, 216, 38, 200, 55, 198, 59, 129, 150, 111, 75, 19, 190, 99, 46,
+        233, 121, 167, 140, 159, 110, 188, 142, 41, 245, 249, 182, 47, 253, 180, 89,
+        120, 152, 6, 106, 231, 70, 113, 186, 212, 37, 171, 66, 136, 162, 141, 250,
+        114, 7, 185, 85, 248, 238, 172, 10, 54, 73, 42, 104, 60, 56, 241, 164,
+        64, 40, 211, 123, 187, 201, 67, 193, 21, 227, 173, 244, 119, 199, 128, 158
     };
 
     private static readonly byte[] S2 = new byte[256];  
@@ -38,7 +38,7 @@ public sealed class Camellia : ISymmetricCipher
         0x54FF53A5F1D36F1C, 0x10E527FADE682D1D, 0xB05688C2B3E6C1FD
     };
 
-    static Camellia()
+    static Camellia() // статический конструктор выполняется один раз перед первым использованием класса
     {
         for (int x = 0; x < 256; x++)
         {
@@ -60,38 +60,38 @@ public sealed class Camellia : ISymmetricCipher
         if (key.Length is not (16 or 24 or 32))
             throw new ArgumentException("Ключ Camellia: 16, 24 или 32 байта (128/192/256 бит).", nameof(key));
 
-        ulong klH = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(0, 8));
-        ulong klL = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(8, 8));
-        ulong krH = 0, krL = 0;
+        ulong kLl = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(0, 8));
+        ulong kLr = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(8, 8));
+        ulong kRl = 0, kRr = 0;
         if (key.Length == 24)
         {
-            krH = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(16, 8));
-            krL = ~krH;
+            kRl = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(16, 8));
+            kRr = ~kRl;
         }
         else if (key.Length == 32)
         {
-            krH = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(16, 8));
-            krL = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(24, 8));
+            kRl = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(16, 8));
+            kRr = BinaryPrimitives.ReadUInt64BigEndian(key.AsSpan(24, 8));
         }
 
-        ulong d1 = klH ^ krH, d2 = klL ^ krL;
+        ulong d1 = kLl ^ kRl, d2 = kLr ^ kRr;
         d2 ^= F(d1, Sigma[0]);
         d1 ^= F(d2, Sigma[1]);
-        d1 ^= klH; d2 ^= klL;
+        d1 ^= kLl; d2 ^= kLr;
         d2 ^= F(d1, Sigma[2]);
         d1 ^= F(d2, Sigma[3]);
         (ulong H, ulong L) ka = (d1, d2);
 
-        d1 ^= krH; d2 ^= krL;
+        d1 ^= kRl; d2 ^= kRr;
         d2 ^= F(d1, Sigma[4]);
         d1 ^= F(d2, Sigma[5]);
         (ulong H, ulong L) kb = (d1, d2);
 
-        (ulong H, ulong L) kl = (klH, klL), kr = (krH, krL);
+        (ulong H, ulong L) kl = (kLl, kLr), kr = (kRl, kRr);
 
-        var kw = new ulong[4]; //4 ключа отбеливания
+        var kw = new ulong[4];
         ulong[] k; //массив раундовых ключей
-        ulong[] ke; //массив клбчей для FL/FL^-1
+        ulong[] ke; //массив ключей для FL/FL^-1 4 или 6
 
         if (key.Length == 16)
         {
@@ -99,13 +99,13 @@ public sealed class Camellia : ISymmetricCipher
             ke = new ulong[4];
             kw[0] = kl.H; kw[1] = kl.L;
 
-            (k[0], k[1])   = Rot(ka, 0);      
-            (k[2], k[3])   = Rot(kl, 15);    
-            (k[4], k[5])   = Rot(ka, 15);    
+            (k[0], k[1]) = Rot(ka, 0);      
+            (k[2], k[3]) = Rot(kl, 15);    
+            (k[4], k[5]) = Rot(ka, 15);    
             (ke[0], ke[1]) = Rot(ka, 30);    
-            (k[6], k[7])   = Rot(kl, 45);    
-            k[8]  = Rot(ka, 45).H;           
-            k[9]  = Rot(kl, 60).L;            
+            (k[6], k[7]) = Rot(kl, 45);    
+            k[8] = Rot(ka, 45).H;           
+            k[9] = Rot(kl, 60).L;            
             (k[10], k[11]) = Rot(ka, 60);     
             (ke[2], ke[3]) = Rot(kl, 77);     
             (k[12], k[13]) = Rot(kl, 94);     
@@ -139,13 +139,11 @@ public sealed class Camellia : ISymmetricCipher
             (k[20], k[21]) = Rot(ka, 94);
             (k[22], k[23]) = Rot(kl, 111);
             
-            kw[2] = Rot(kb, 111).H;
-            kw[3] = Rot(kb, 111).L;
+            (kw[2], kw[3]) = Rot(kb, 111);
         }
 
         _kw = kw; _k = k; _ke = ke;
 
-        //все ключи для дешифрования
         _dkw = new[] { kw[2], kw[3], kw[0], kw[1] };
         _dk = Enumerable.Reverse(k).ToArray();
         _dke = Enumerable.Reverse(ke).ToArray();
@@ -167,29 +165,24 @@ public sealed class Camellia : ISymmetricCipher
                             ulong[] kw, ulong[] k, ulong[] ke)
     {
         if (input.Length != 16 || output.Length != 16)
-            throw new ArgumentException("Размер блока Camellia — 16 байт.");
+            throw new ArgumentException("Размер блока Camellia - 16 байт.");
 
-        // предварительное забеливание: M ^ (kw1 || kw2)
         ulong d1 = BinaryPrimitives.ReadUInt64BigEndian(input[..8]) ^ kw[0];
         ulong d2 = BinaryPrimitives.ReadUInt64BigEndian(input[8..]) ^ kw[1];
-
-        int rounds = k.Length; // 18 (128-бит) или 24 (192/256-бит)
+        int rounds = k.Length; 
         for (int r = 0; r < rounds; r += 2)
         {
             d2 ^= F(d1, k[r]);
             d1 ^= F(d2, k[r + 1]);
 
-            // после 6-го, 12-го (и 18-го для 192/256) раунда — слой FL / FL^-1,
-            // кроме самого последнего раунда
             if ((r + 2) % 6 == 0 && r + 2 < rounds)
             {
-                int i = (r + 2) / 6 * 2 - 2;   // 0, 2, 4
+                int i = (r + 2) / 6 * 2 - 2; // 0, 2, 4
                 d1 = FL(d1, ke[i]);
                 d2 = FLInv(d2, ke[i + 1]);
             }
         }
 
-        // заключительное забеливание: (R || L) ^ (kw3 || kw4)
         d2 ^= kw[2];
         d1 ^= kw[3];
         BinaryPrimitives.WriteUInt64BigEndian(output[..8], d2);
@@ -242,8 +235,8 @@ public sealed class Camellia : ISymmetricCipher
     private static (ulong H, ulong L) Rot((ulong H, ulong L) v, int n)
     {
         ulong h = v.H, l = v.L;
-        n &= 127;
-        if (n >= 64) { (h, l) = (l, h); n -= 64; }
+        n &= 127; //& 01111111 - это то же самое, что n % 128
+        if (n >= 64) { (h, l) = (l, h); n -= 64; } //если сдвигаем на 64 и больше бит, то сначала надо поменять местами старшую и младшую части
         if (n == 0) return (h, l);
         return ((h << n) | (l >> (64 - n)), (l << n) | (h >> (64 - n)));
     }

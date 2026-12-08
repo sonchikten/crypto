@@ -10,7 +10,7 @@ public sealed class CamelliaBlockCipher : IBlockCipher
         _camellia.SetKey(key);
     }
 
-    public int BlockSize => _camellia.BlockSize; // 16
+    public int BlockSize => _camellia.BlockSize;  
 
     public byte[] EncryptBlock(byte[] block)
     {

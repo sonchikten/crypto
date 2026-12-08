@@ -13,7 +13,7 @@ public sealed class Rc5BlockCipher : IBlockCipher
         _rc5.SetKey(key);
     }
 
-    public int BlockSize => _rc5.BlockSize; // 8
+    public int BlockSize => _rc5.BlockSize;  
 
     public byte[] EncryptBlock(byte[] block)
     {

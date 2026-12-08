@@ -1,0 +1,16 @@
+/Users/sofa/Desktop/crypto/Streaming/bin/Debug/net10.0/Streaming.deps.json
+/Users/sofa/Desktop/crypto/Streaming/bin/Debug/net10.0/Streaming.dll
+/Users/sofa/Desktop/crypto/Streaming/bin/Debug/net10.0/Streaming.pdb
+/Users/sofa/Desktop/crypto/Streaming/bin/Debug/net10.0/Crypto.dll
+/Users/sofa/Desktop/crypto/Streaming/bin/Debug/net10.0/Crypto.pdb
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.csproj.AssemblyReference.cache
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.GeneratedMSBuildEditorConfig.editorconfig
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.AssemblyInfoInputs.cache
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.AssemblyInfo.cs
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.csproj.CoreCompileInputs.cache
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.sourcelink.json
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.csproj.Up2Date
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.dll
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/refint/Streaming.dll
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/Streaming.pdb
+/Users/sofa/Desktop/crypto/Streaming/obj/Debug/net10.0/ref/Streaming.dll

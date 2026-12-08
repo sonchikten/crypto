@@ -17,17 +17,18 @@ public sealed class SymmetricEncryptingContext : IDisposable
     public SymmetricEncryptingContext(
         CipherAlgorithm algorithm,
         byte[] key,
+        int rounds, // <--- ДОБАВИЛИ
         EncryptionMode encryptionMode,
         PaddingMode paddingMode,
         byte[]? iv = null)
-        : this(CreateCipher(algorithm, key), encryptionMode, paddingMode, iv)
-        {
-        }
+        : this(CreateCipher(algorithm, key, rounds), encryptionMode, paddingMode, iv) // <--- Передаем
+    {
+    }
 
-public static IBlockCipher CreateCipher(CipherAlgorithm algorithm, byte[] key) => algorithm switch
+public static IBlockCipher CreateCipher(CipherAlgorithm algorithm, byte[] key, int rounds) => algorithm switch
 {
-    CipherAlgorithm.Camellia => new CamelliaBlockCipher(key), // ключ 16, 24 или 32 байта
-    CipherAlgorithm.RC5 => new Rc5BlockCipher(key),           // RC5-32/12, ключ обычно 16 байт
+    CipherAlgorithm.Camellia => new CamelliaBlockCipher(key), // Camellia игнорирует rounds
+    CipherAlgorithm.RC5 => new Rc5BlockCipher(key, rounds),   // Передаем rounds
     _ => throw new ArgumentException("Unknown algorithm")
 };
 

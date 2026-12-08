@@ -154,49 +154,42 @@ public sealed class Camellia : ISymmetricCipher
     public void EncryptBlock(ReadOnlySpan<byte> input, Span<byte> output)
     {
         if (_kw is null) throw new InvalidOperationException("Ключ не установлен (вызовите SetKey).");
-        Process(input, output, _kw, _k!, _ke!, encrypt: true);
+        Process(input, output, _kw, _k!, _ke!);
     }
 
     public void DecryptBlock(ReadOnlySpan<byte> input, Span<byte> output)
     {
         if (_dkw is null) throw new InvalidOperationException("Ключ не установлен (вызовите SetKey).");
-        Process(input, output, _dkw, _dk!, _dke!, encrypt: false);
+        Process(input, output, _dkw, _dk!, _dke!);
     }
 
-    private static void Process(ReadOnlySpan<byte> input, Span<byte> output, ulong[] kw, ulong[] k, ulong[] ke, bool encrypt)
+    private static void Process(ReadOnlySpan<byte> input, Span<byte> output,
+                            ulong[] kw, ulong[] k, ulong[] ke)
     {
         if (input.Length != 16 || output.Length != 16)
             throw new ArgumentException("Размер блока Camellia — 16 байт.");
 
+        // предварительное забеливание: M ^ (kw1 || kw2)
         ulong d1 = BinaryPrimitives.ReadUInt64BigEndian(input[..8]) ^ kw[0];
         ulong d2 = BinaryPrimitives.ReadUInt64BigEndian(input[8..]) ^ kw[1];
 
-        int rounds = k.Length; //количество раундовых ключей 
+        int rounds = k.Length; // 18 (128-бит) или 24 (192/256-бит)
         for (int r = 0; r < rounds; r += 2)
         {
             d2 ^= F(d1, k[r]);
             d1 ^= F(d2, k[r + 1]);
 
-            // после 6-го, 12-го (и 18-го) раунда — слой FL / FL^-1.
+            // после 6-го, 12-го (и 18-го для 192/256) раунда — слой FL / FL^-1,
+            // кроме самого последнего раунда
             if ((r + 2) % 6 == 0 && r + 2 < rounds)
             {
-                if (encrypt)
-                {
-                    int i = (r + 2) / 6 * 2 - 2;
-                    d1 = FL(d1, ke[i]);
-                    d2 = FLInv(d2, ke[i + 1]);
-                }
-                else
-                {
-                    int numLayers = rounds / 6; 
-                    int layerIdx = (r + 2) / 6; 
-                    int i = (numLayers - layerIdx) * 2;
-                    d1 = FLInv(d1, ke[i]);
-                    d2 = FL(d2, ke[i + 1]);
-                }
+                int i = (r + 2) / 6 * 2 - 2;   // 0, 2, 4
+                d1 = FL(d1, ke[i]);
+                d2 = FLInv(d2, ke[i + 1]);
             }
         }
 
+        // заключительное забеливание: (R || L) ^ (kw3 || kw4)
         d2 ^= kw[2];
         d1 ^= kw[3];
         BinaryPrimitives.WriteUInt64BigEndian(output[..8], d2);

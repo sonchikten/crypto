@@ -1,0 +1,12 @@
+/Users/sofa/Desktop/crypto/Crypto/bin/Debug/net10.0/Crypto.deps.json
+/Users/sofa/Desktop/crypto/Crypto/bin/Debug/net10.0/Crypto.dll
+/Users/sofa/Desktop/crypto/Crypto/bin/Debug/net10.0/Crypto.pdb
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.GeneratedMSBuildEditorConfig.editorconfig
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.AssemblyInfoInputs.cache
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.AssemblyInfo.cs
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.csproj.CoreCompileInputs.cache
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.sourcelink.json
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.dll
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/refint/Crypto.dll
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/Crypto.pdb
+/Users/sofa/Desktop/crypto/Crypto/obj/Debug/net10.0/ref/Crypto.dll

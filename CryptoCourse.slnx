@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Client/Client.csproj" />
+  <Project Path="Crypto/Crypto.csproj" />
+  <Project Path="Server/Server.csproj" />
+  <Project Path="Streaming/Streaming.csproj" />
+</Solution>

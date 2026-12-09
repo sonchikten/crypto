@@ -6,10 +6,10 @@ public sealed class Rc5BlockCipher : IBlockCipher
 {
     private readonly RC5 _rc5;
 
-    public Rc5BlockCipher(byte[] key, int rounds = 12)
+    public Rc5BlockCipher(byte[] key, int rounds = 12, int wordSize = 32)
     {
         ArgumentNullException.ThrowIfNull(key);
-        _rc5 = new RC5(rounds);
+        _rc5 = new RC5(rounds, wordSize);
         _rc5.SetKey(key);
     }
 

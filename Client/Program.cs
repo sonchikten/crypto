@@ -97,6 +97,7 @@ async Task UploadAsync()
 
     var algo = ChooseAlgorithm();
     var mode = ChooseMode();
+    int wordSize = ChooseWordSize(algo); 
     int keyLength = ChooseKeyLength(algo);
     int rounds = ChooseRounds(algo, keyLength); 
     string key = ReadSecret("Ключ (парольная фраза для шифрования файла): ");
@@ -105,8 +106,7 @@ async Task UploadAsync()
     byte[] plain = await File.ReadAllBytesAsync(local);
     Console.WriteLine("Шифрование...");
     
-    byte[] encrypted = await Task.Run(() => FileCodec.Encrypt(plain, key, algo, mode, keyLength, rounds));
-
+    byte[] encrypted = await Task.Run(() => FileCodec.Encrypt(plain, key, algo, mode, keyLength, rounds, wordSize));
     try
     {
         await api.UploadAsync(remote, encrypted, overwrite: false);
@@ -136,8 +136,7 @@ async Task DownloadAsync()
     byte[] encrypted = await api.DownloadAsync(remote);
     Console.WriteLine("Расшифрование...");
     
-    // ВАЖНО: теперь 4 out-параметра (algo, mode, keyLength, rounds)
-    byte[] plain = await Task.Run(() => FileCodec.Decrypt(encrypted, key, out _, out _, out _, out _));
+    byte[] plain = await Task.Run(() => FileCodec.Decrypt(encrypted, key, out _, out _, out _, out _, out _));
 
     string? dir = Path.GetDirectoryName(Path.GetFullPath(local));
     if (dir is not null) Directory.CreateDirectory(dir);
@@ -164,8 +163,8 @@ CipherAlgorithm ChooseAlgorithm()
     while (true)
     {
         Console.WriteLine("Алгоритм:");
-        Console.WriteLine("  1 — Camellia (выбор ключа 128/192/256 бит)");
-        Console.WriteLine("  2 — RC5-32 (выбор числа раундов и длины ключа)");
+        Console.WriteLine("1 — Camellia (выбор ключа 128/192/256 бит)");
+        Console.WriteLine("2 — RC5 (выбор размера слова, числа раундов и длины ключа)");
         string s = Prompt("Выбор [1]: ", allowEmpty: true);
         if (s is "" or "1") return CipherAlgorithm.Camellia;
         if (s == "2") return CipherAlgorithm.RC5;
@@ -234,6 +233,20 @@ int ChooseRounds(CipherAlgorithm algo, int keyLength)
         if (s == "") return 12;
         if (int.TryParse(s, out int n) && n >= 0 && n <= 255) return n;
         Console.WriteLine("Введите число от 0 до 255.");
+    }
+}
+
+int ChooseWordSize(CipherAlgorithm algo)
+{
+    if (algo != CipherAlgorithm.RC5) return 0;   // для Camellia не используется
+    while (true)
+    {
+        Console.WriteLine("Размер слова RC5 (w): 1 — 16 бит (блок 32 бита, учебный режим), 2 — 32 бита (блок 64 бита), 3 — 64 бита (блок 128 бит)");
+        string s = Prompt("Выбор [2]: ", allowEmpty: true);
+        if (s is "" or "2") return 32;
+        if (s == "1") return 16;
+        if (s == "3") return 64;
+        Console.WriteLine("Введите 1, 2 или 3.");
     }
 }
 

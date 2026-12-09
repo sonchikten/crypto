@@ -17,25 +17,26 @@ public sealed class SymmetricEncryptingContext : IDisposable
     public SymmetricEncryptingContext(
         CipherAlgorithm algorithm,
         byte[] key,
-        int rounds, // <--- ДОБАВИЛИ
+        int rounds,
+        int wordSize,                  //для Camellia игнорируется 
         EncryptionMode encryptionMode,
         PaddingMode paddingMode,
         byte[]? iv = null)
-        : this(CreateCipher(algorithm, key, rounds), encryptionMode, paddingMode, iv) // <--- Передаем
+        : this(CreateCipher(algorithm, key, rounds, wordSize), encryptionMode, paddingMode, iv)
     {
     }
 
-public static IBlockCipher CreateCipher(CipherAlgorithm algorithm, byte[] key, int rounds) => algorithm switch
-{
-    CipherAlgorithm.Camellia => new CamelliaBlockCipher(key), // Camellia игнорирует rounds
-    CipherAlgorithm.RC5 => new Rc5BlockCipher(key, rounds),   // Передаем rounds
-    _ => throw new ArgumentException("Unknown algorithm")
-};
+    public static IBlockCipher CreateCipher(CipherAlgorithm algorithm, byte[] key, int rounds, int wordSize) => algorithm switch
+    {
+        CipherAlgorithm.Camellia => new CamelliaBlockCipher(key),
+        CipherAlgorithm.RC5 => new Rc5BlockCipher(key, rounds, wordSize),
+        _ => throw new ArgumentException("Unknown algorithm")
+    };
 
-// cлучайный IV нужной длины (16 байт для Camellia, 8 для RC5)
-public static byte[] GenerateIv(CipherAlgorithm algorithm) =>
-    System.Security.Cryptography.RandomNumberGenerator.GetBytes(
-        algorithm == CipherAlgorithm.Camellia ? 16 : 8);
+    public static byte[] GenerateIv(CipherAlgorithm algorithm, int wordSize) =>
+        System.Security.Cryptography.RandomNumberGenerator.GetBytes(
+            algorithm == CipherAlgorithm.Camellia ? 16 : wordSize / 4);
+
 
     public SymmetricEncryptingContext(
         IBlockCipher cipher,

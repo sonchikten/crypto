@@ -1,16 +1,16 @@
 using CryptoCourse.Server;
 
-var builder = WebApplication.CreateBuilder(args); //создает строителя приложения Kestrel — это встроенный веб-сервер в .NET, который слушает сетевой порт
+var builder = WebApplication.CreateBuilder(args); //создает строителя приложения Kestrel 
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1L << 30); // до 1 ГБ на файл
 
-string dataDir = builder.Configuration["DataDir"] ?? Path.Combine(Directory.GetCurrentDirectory(), "ServerData");
+string dataDir = builder.Configuration["DataDir"] ?? Path.Combine(Directory.GetCurrentDirectory(), "ServerData"); //dotnet run --project Server --DataDir=/MyCustomPath
 Directory.CreateDirectory(dataDir);
 
-builder.Services.AddSingleton(new UserStore(Path.Combine(dataDir, "users.json")));
+builder.Services.AddSingleton(new UserStore(Path.Combine(dataDir, "users.json"))); //создаем для нашего приложения по одному экземпляру этих классов, эти объекты кладутся в специальный контейнер DI Container 
 builder.Services.AddSingleton(new FileStorage(Path.Combine(dataDir, "storage")));
-builder.Services.AddSingleton<TokenStore>();
+builder.Services.AddSingleton<TokenStore>(); //имеет конструктор без параметров (ему не нужен путь)
 
-var app = builder.Build(); //app типа WebApplication, где зашито все, что мы настроили и который готов принимать запросы HTTP
+var app = builder.Build();  
 
 app.MapPost("/api/register", async (CredentialsDto dto, UserStore users) =>
 {
@@ -20,8 +20,8 @@ app.MapPost("/api/register", async (CredentialsDto dto, UserStore users) =>
     return await users.RegisterAsync(dto.Login, dto.Password) switch
     {
         RegisterResult.Ok => Results.Ok(new { message = "Пользователь зарегистрирован." }),
-        RegisterResult.LoginTaken => Results.Conflict(new ErrorDto("Такой логин уже занят.")),
-        RegisterResult.InvalidLogin => Results.BadRequest(new ErrorDto("Логин: 3–32 символа (латиница, цифры, _ . -).")),
+        RegisterResult.LoginTaken => Results.Conflict(new ErrorDto("Такой логин уже занят.")), //409
+        RegisterResult.InvalidLogin => Results.BadRequest(new ErrorDto("Логин: 3–32 символа (латиница, цифры, _ . -).")), //400
         _ => Results.BadRequest(new ErrorDto("Пароль должен содержать не менее 6 символов."))
     };
 });
@@ -38,7 +38,7 @@ app.MapPost("/api/login", async (CredentialsDto dto, UserStore users, TokenStore
     return Results.Ok(new LoginResponse(token, exp));
 });
 
-app.MapGet("/api/files", async (HttpContext ctx, TokenStore tokens, FileStorage storage) => //HttpContext ctx содержит всю информацию о запросе. Через него можно прочитать заголовки (где лежит токен), IP-адрес клиента
+app.MapGet("/api/files", async (HttpContext ctx, TokenStore tokens, FileStorage storage) => //HttpContext ctx содержит всю информацию о запросе. Через него можно прочитать заголовки (где лежит токен)
 {
     if (Auth(ctx, tokens) is not { } uid) return Unauthorized();
     return Results.Ok(await storage.ListAsync(uid));

@@ -18,7 +18,7 @@ public enum RegisterResult { Ok, LoginTaken, InvalidLogin, WeakPassword }
 
 public sealed partial class UserStore
 {
-    private const int Iterations = 100_000;
+    private const int Iterations = 100000;
     private readonly string _path;
     private readonly SemaphoreSlim _lock = new(1, 1); //разрешает одному потоку войти одновременно
     private readonly Dictionary<string, UserRecord> _users = new(StringComparer.OrdinalIgnoreCase); //ключ - логин, значение - объект UserRecord, игнорировать регистр (SOFA, sofa, Sofa - одно и то же)

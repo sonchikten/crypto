@@ -8,8 +8,8 @@ namespace Lab.Streaming;
 
 public static class FileCodec
 {
-    private static readonly byte[] Magic = { (byte)'M', (byte)'Y', (byte)'A', (byte)'2' };
-    private const int FixedHeader = 9;   // Magic(4)+algo+mode+keyLen+rounds+wordSize
+    private static readonly byte[] Magic = { (byte)'M', (byte)'Y', (byte)'A', (byte)'P' };
+    private const int FixedHeader = 10;  
     private const int SaltLen = 16;
     private const int MacLen = 32;
     private const int Iterations = 200000;
@@ -18,7 +18,7 @@ public static class FileCodec
         algo == CipherAlgorithm.Camellia ? 16 : wordSize / 4;
 
     public static byte[] Encrypt(byte[] plain, string passphrase, CipherAlgorithm algo,
-        EncryptionMode mode, int keyLength, int rounds, int wordSize)
+        EncryptionMode mode, PaddingMode padding, int keyLength, int rounds, int wordSize)
     {
         if (algo == CipherAlgorithm.Camellia)
         {
@@ -36,25 +36,29 @@ public static class FileCodec
                 throw new ArgumentException("RC5: размер слова 16, 32 или 64 бита.");
         }
 
+        // Zeros не поддерживает пустой файл и теряет концевые нули — запрещаем для файлового хранилища.
+        if (padding == PaddingMode.Zeros && plain.Length == 0)
+            throw new ArgumentException("Набивка Zeros не поддерживает пустой файл.");
+
         byte[] salt = RandomNumberGenerator.GetBytes(SaltLen);
         byte[] iv = SymmetricEncryptingContext.GenerateIv(algo, wordSize);
         var (encKey, macKey) = DeriveKeys(passphrase, salt, keyLength);
 
-        using var ctx = new SymmetricEncryptingContext(algo, encKey, rounds, wordSize,
-            mode, Lab.Crypto.PaddingMode.PKCS7, iv);
+        using var ctx = new SymmetricEncryptingContext(algo, encKey, rounds, wordSize, mode, padding, iv);
         byte[] ct = ctx.Encrypt(plain);
 
         int headerLen = FixedHeader + SaltLen + iv.Length;
         var result = new byte[headerLen + MacLen + ct.Length];
 
-        Magic.CopyTo(result, 0);              // [0..3]
-        result[4] = (byte)algo;               // [4]
-        result[5] = (byte)mode;               // [5]
-        result[6] = (byte)keyLength;          // [6]
-        result[7] = (byte)rounds;             // [7]
-        result[8] = (byte)wordSize;           // [8]  0 для Camellia
-        salt.CopyTo(result, FixedHeader);                 // [9..24]
-        iv.CopyTo(result, FixedHeader + SaltLen);         // [25..]
+        Magic.CopyTo(result, 0);               
+        result[4] = (byte)algo;                
+        result[5] = (byte)mode;                
+        result[6] = (byte)keyLength;           
+        result[7] = (byte)rounds;             
+        result[8] = (byte)wordSize;           
+        result[9] = (byte)padding;            
+        salt.CopyTo(result, FixedHeader);                 
+        iv.CopyTo(result, FixedHeader + SaltLen);         
         ct.CopyTo(result, headerLen + MacLen);
 
         ComputeMac(macKey, result, headerLen).CopyTo(result, headerLen);
@@ -62,21 +66,24 @@ public static class FileCodec
     }
 
     public static byte[] Decrypt(byte[] container, string passphrase, out CipherAlgorithm algo,
-        out EncryptionMode mode, out int keyLength, out int rounds, out int wordSize)
+        out EncryptionMode mode, out PaddingMode padding, out int keyLength, out int rounds, out int wordSize)
     {
-        algo = default; mode = default; keyLength = 0; rounds = 0; wordSize = 0;
+        algo = default; mode = default; padding = default; keyLength = 0; rounds = 0; wordSize = 0;
 
         if (container.Length < FixedHeader || !container.AsSpan(0, 4).SequenceEqual(Magic))
-            throw new InvalidDataException("Это не файл формата MYA2 (или файл создан старой версией программы).");
+            throw new InvalidDataException("Это не файл формата MYAP.");
 
         algo = (CipherAlgorithm)container[4];
         mode = (EncryptionMode)container[5];
         keyLength = container[6];
         rounds = container[7];
         wordSize = container[8];
+        padding = (PaddingMode)container[9];
 
         if (!Enum.IsDefined(typeof(CipherAlgorithm), (int)algo) || !Enum.IsDefined(typeof(EncryptionMode), (int)mode))
             throw new InvalidDataException("Неизвестный алгоритм или режим.");
+        if (!Enum.IsDefined(typeof(PaddingMode), (int)padding))
+            throw new InvalidDataException("Неизвестная схема набивки.");
         if (algo == CipherAlgorithm.Camellia && keyLength is not (16 or 24 or 32))
             throw new InvalidDataException("Некорректная длина ключа Camellia в заголовке.");
         if (algo == CipherAlgorithm.RC5 && wordSize is not (16 or 32 or 64))
@@ -98,8 +105,7 @@ public static class FileCodec
             throw new InvalidDataException("Неверный ключ или файл повреждён.");
 
         byte[] ct = container.AsSpan(headerLen + MacLen).ToArray();
-        using var ctx = new SymmetricEncryptingContext(algo, encKey, rounds, wordSize,
-            mode, Lab.Crypto.PaddingMode.PKCS7, iv);
+        using var ctx = new SymmetricEncryptingContext(algo, encKey, rounds, wordSize, mode, padding, iv);
         return ctx.Decrypt(ct);
     }
 

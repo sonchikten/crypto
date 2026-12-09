@@ -11,20 +11,20 @@ public sealed record ErrorDto(string? Error);
 
 public sealed class ApiException : Exception
 {
-    public HttpStatusCode Status { get; }
-    public ApiException(HttpStatusCode status, string message) : base(message) => Status = status;
+    public HttpStatusCode Status { get; } //стандартное перечисление enum всех HTTP статусов, которые есть в мире
+    public ApiException(HttpStatusCode status, string message) : base(message) => Status = status; //base(message) - сначала вызываем конструктор базового класса, чтобы значть текст ошибки, а нашл класс еще и добавляет статус HTTP запроса
 }
 
 public sealed class ApiClient : IDisposable // IDisposable - у класса есть метод Disposable() для очистки ресурсов - в данном случае закрытия сетевых соединений
 {
-    private readonly HttpClient _http; // тот самый объект HttpClient, который умеет отправлять запросы по сети
+    private readonly HttpClient _http;  
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public string? Token { get; private set; }
     public string? Login { get; private set; }
     public bool IsAuthorized => Token is not null;
 
-    public ApiClient(string baseUrl)
+    public ApiClient(string baseUrl)  
     {
         _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"), Timeout = TimeSpan.FromMinutes(10) }; //Timeout - время ожидания ответа от сервера
     }
@@ -60,7 +60,7 @@ public sealed class ApiClient : IDisposable // IDisposable - у класса е�
             var req = Auth(HttpMethod.Put, $"api/files?path={Uri.EscapeDataString(remotePath)}&overwrite={overwrite.ToString().ToLowerInvariant()}");
             req.Content = new ByteArrayContent(encrypted);
             req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-            return _http.SendAsync(req);
+            return _http.SendAsync(req); //встроенный метод класса HttpClient
         });
         await EnsureOkAsync(resp);
     }
@@ -78,14 +78,13 @@ public sealed class ApiClient : IDisposable // IDisposable - у класса е�
         await EnsureOkAsync(resp);
     }
 
-    private HttpRequestMessage Auth(HttpMethod method, string url) //создает HTTP запрос и автоматичеки применяет к нему токен 
+    private HttpRequestMessage Auth(HttpMethod method, string url)   //HttpRequestMessage - позволяет собрать запрос по частям, главное + заголовки + тело 
     {
         var req = new HttpRequestMessage(method, url);
         if (Token is not null) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         return req;
     }
 
-    // сетевые сбои превращаем в понятное исключение, чтобы приложение не падало
     private static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> action)
     {
         try { return await action(); }
@@ -104,10 +103,10 @@ public sealed class ApiClient : IDisposable // IDisposable - у класса е�
         if (resp.IsSuccessStatusCode) return;
         string msg;
         try { msg = (await resp.Content.ReadFromJsonAsync<ErrorDto>(Json))?.Error ?? ""; }
-        catch { msg = ""; }
+        catch { msg = ""; } //если при чтении json произошла ошибка
         if (string.IsNullOrWhiteSpace(msg)) msg = $"Ошибка сервера: {(int)resp.StatusCode} {resp.ReasonPhrase}";
         throw new ApiException(resp.StatusCode, msg);
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose() => _http.Dispose(); //вызывается через using
 }

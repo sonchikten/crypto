@@ -11,7 +11,7 @@ public sealed class FileStorage
     public static string? Normalize(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
-        var parts = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var parts = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries); //разбиваем по / и удаляем пустые куски 
         if (parts.Length == 0) return null;
         var invalid = Path.GetInvalidFileNameChars(); //массив символов, которые запрещены ОС в именах файлов
         foreach (var p in parts)
@@ -46,12 +46,12 @@ public sealed class FileStorage
         foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)) //Directory.EnumerateFiles() - перебирает все файлы в папке dir, * - искать файлы с любым именем и расширением, SearchOption.AllDirectories — рекурсивно заходить во все подпапки
         {
             string rel = Path.GetRelativePath(dir, f).Replace(Path.DirectorySeparatorChar, '/'); //GetRelativePath - превращает полный путь в путь относительно папки пользователя
-            result.Add(new FileEntry("/" + rel, new FileInfo(f).Length));
+            result.Add(new FileEntry("/" + rel, new FileInfo(f).Length)); //FileInfo(f) - представляет информацию о файле по пути f, этот объект получает доступ к метаданным файла
         }
         return result.OrderBy(e => e.Path, StringComparer.Ordinal).ToList();
     });
 
-    public async Task SaveAsync(string userId, string vpath, Stream content, CancellationToken ct) //CancellationToken ct - если клиент отключится во время загрузки, сервер получит сигнал и прервёт запись, чтобы не тратить ресурсы впустую
+    public async Task SaveAsync(string userId, string vpath, Stream content, CancellationToken ct)   // CancellationToken ct - если клиент отключится во время загрузки, сервер получит сигнал и прервёт запись, чтобы не тратить ресурсы впустую
     {
         string target = FullPath(userId, vpath);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -59,8 +59,8 @@ public sealed class FileStorage
         string tmp = Path.Combine(TmpDir(userId), Guid.NewGuid().ToString("N") + ".part");
         try
         {
-            await using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-                await content.CopyToAsync(fs, ct); //копируем поток. берём данные из тела HTTP-запроса (от клиента) и записываем их в наш временный файл
+            await using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true)) //80 КБ
+                await content.CopyToAsync(fs, ct); //копируем поток. берём данные из тела HTTP-запроса (от клиента) и записываем их в наш временный файл, прервется ct, если клиент отключится или с сервером что-то пойдет не так
             File.Move(tmp, target, overwrite: true);
         }
         finally

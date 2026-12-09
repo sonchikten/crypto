@@ -10,8 +10,8 @@ Console.InputEncoding = Encoding.UTF8;
 string url = args.Length > 0 ? args[0] : "http://localhost:5000";
 using var api = new ApiClient(url);
 
-Console.WriteLine("== Защищённое файловое хранилище (Camellia / RC5) ==");
-Console.WriteLine($"Сервер: {url} ");
+Console.WriteLine("Защищённое файловое хранилище (Camellia / RC5)");
+Console.WriteLine($"Сервер: {url}");
 
 while (true)
 {
@@ -97,16 +97,24 @@ async Task UploadAsync()
 
     var algo = ChooseAlgorithm();
     var mode = ChooseMode();
-    int wordSize = ChooseWordSize(algo); 
+    var padding = ChoosePadding();
+    int wordSize = ChooseWordSize(algo);
     int keyLength = ChooseKeyLength(algo);
-    int rounds = ChooseRounds(algo, keyLength); 
+    int rounds = ChooseRounds(algo, keyLength);
     string key = ReadSecret("Ключ (парольная фраза для шифрования файла): ");
     if (key.Length == 0) { Error("Ключ не может быть пустым."); return; }
 
     byte[] plain = await File.ReadAllBytesAsync(local);
+    if (plain.Length == 0 && padding == PaddingMode.Zeros)
+    {
+        Error("Набивка Zeros не поддерживает пустой файл. Выберите другую набивку.");
+        return;
+    }
+
     Console.WriteLine("Шифрование...");
-    
-    byte[] encrypted = await Task.Run(() => FileCodec.Encrypt(plain, key, algo, mode, keyLength, rounds, wordSize));
+
+    byte[] encrypted = await Task.Run(() =>
+        FileCodec.Encrypt(plain, key, algo, mode, padding, keyLength, rounds, wordSize));
     try
     {
         await api.UploadAsync(remote, encrypted, overwrite: false);
@@ -116,7 +124,7 @@ async Task UploadAsync()
         if (!Confirm("Файл с таким путём уже существует. Перезаписать?")) { Console.WriteLine("Отменено."); return; }
         await api.UploadAsync(remote, encrypted, overwrite: true);
     }
-    Ok($"Файл загружен: {algo}, {mode} ({plain.Length:N0} байт -> {encrypted.Length:N0} байт на сервере).");
+    Ok($"Файл загружен: {algo}, {mode}, {padding} ({plain.Length:N0} байт -> {encrypted.Length:N0} байт на сервере).");
 }
 
 async Task DownloadAsync()
@@ -135,8 +143,9 @@ async Task DownloadAsync()
     Console.WriteLine("Загрузка с сервера...");
     byte[] encrypted = await api.DownloadAsync(remote);
     Console.WriteLine("Расшифрование...");
-    
-    byte[] plain = await Task.Run(() => FileCodec.Decrypt(encrypted, key, out _, out _, out _, out _, out _));
+
+    byte[] plain = await Task.Run(() =>
+        FileCodec.Decrypt(encrypted, key, out _, out _, out _, out _, out _, out _));
 
     string? dir = Path.GetDirectoryName(Path.GetFullPath(local));
     if (dir is not null) Directory.CreateDirectory(dir);
@@ -175,7 +184,7 @@ CipherAlgorithm ChooseAlgorithm()
 EncryptionMode ChooseMode()
 {
     var modes = new[] { EncryptionMode.CBC, EncryptionMode.ECB, EncryptionMode.PCBC,
-                        EncryptionMode.CFB, EncryptionMode.OFB, EncryptionMode.CTR };
+                        EncryptionMode.CFB, EncryptionMode.OFB, EncryptionMode.CTR, EncryptionMode.RandomDelta};
     while (true)
     {
         Console.WriteLine("Режим: " + string.Join(", ", modes.Select((m, i) => $"{i + 1} — {m}")));
@@ -183,6 +192,22 @@ EncryptionMode ChooseMode()
         if (s == "") return modes[0];
         if (int.TryParse(s, out int n) && n >= 1 && n <= modes.Length) return modes[n - 1];
         Console.WriteLine($"Введите число от 1 до {modes.Length}.");
+    }
+}
+
+PaddingMode ChoosePadding()
+{
+    // zeros не предлагаем: теряет концевые нули и не работает с пустым файлом.
+    var paddings = new[] { PaddingMode.PKCS7, PaddingMode.ANSIX923, PaddingMode.ISO10126 };
+    while (true)
+    {
+        Console.WriteLine("Набивка: " + string.Join(", ",
+            paddings.Select((p, i) => $"{i + 1} — {p}")));
+        string s = Prompt("Выбор [1]: ", allowEmpty: true);
+        if (s == "") return paddings[0];
+        if (int.TryParse(s, out int n) && n >= 1 && n <= paddings.Length)
+            return paddings[n - 1];
+        Console.WriteLine($"Введите число от 1 до {paddings.Length}.");
     }
 }
 
@@ -225,7 +250,7 @@ int ChooseRounds(CipherAlgorithm algo, int keyLength)
             _ => 24
         };
     }
-    
+
     while (true)
     {
         Console.WriteLine("Число раундов RC5 (от 0 до 255):");
@@ -241,7 +266,7 @@ int ChooseWordSize(CipherAlgorithm algo)
     if (algo != CipherAlgorithm.RC5) return 0;   // для Camellia не используется
     while (true)
     {
-        Console.WriteLine("Размер слова RC5 (w): 1 — 16 бит (блок 32 бита, учебный режим), 2 — 32 бита (блок 64 бита), 3 — 64 бита (блок 128 бит)");
+        Console.WriteLine("Размер слова RC5 (w): 1 — 16 бит (блок 32 бита), 2 — 32 бита (блок 64 бита), 3 — 64 бита (блок 128 бит)");
         string s = Prompt("Выбор [2]: ", allowEmpty: true);
         if (s is "" or "2") return 32;
         if (s == "1") return 16;
@@ -255,7 +280,7 @@ string Prompt(string text, bool allowEmpty = false)
     while (true)
     {
         Console.Write(text);
-        string s = (Console.ReadLine() ?? "").Trim();
+        string s = (Console.ReadLine() ?? "").Trim(); //с ?? тип становится string (non-nullable)
         if (s.Length > 0 || allowEmpty) return s;
         Console.WriteLine("Значение не может быть пустым.");
     }
@@ -270,7 +295,6 @@ bool Confirm(string question)
 
 string Unquote(string s) => s.Trim().Trim('"');
 
-// Ввод пароля без отображения символов (если ввод перенаправлен — читаем строку).
 string ReadSecret(string text)
 {
     Console.Write(text);
@@ -278,8 +302,8 @@ string ReadSecret(string text)
     var sb = new StringBuilder();
     while (true)
     {
-        var k = Console.ReadKey(intercept: true);
-        if (k.Key == ConsoleKey.Enter) { Console.WriteLine(); return sb.ToString(); }
+        var k = Console.ReadKey(intercept: true); //читатет одно нажатие клавиши, возвращает ConsoleKeyInfo — структуру с информацией: какая клавиша (Key), какой символ (KeyChar), были ли модификаторы (Shift, Alt, Ctrl)
+        if (k.Key == ConsoleKey.Enter) { Console.WriteLine(); return sb.ToString(); } //intercept: true — символ не отображается на экране, и при этом enter не делает перевода строки сам 
         if (k.Key == ConsoleKey.Backspace) { if (sb.Length > 0) sb.Length--; }
         else if (!char.IsControl(k.KeyChar)) sb.Append(k.KeyChar);
     }

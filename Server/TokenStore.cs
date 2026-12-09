@@ -10,7 +10,7 @@ public sealed class TokenStore
 
     public (string Token, DateTime Expires) Issue(string userId) //выдача токена, вызывается, когда пользователь успешно ввел логин и пароль 
     {
-        string token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) //RandomNumberGenerator - генерирует 256 случайных байтов
+        string token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))  
             .Replace('+', '-').Replace('/', '_').TrimEnd('=');
         var exp = DateTime.UtcNow + Lifetime;
         _tokens[token] = (userId, exp);

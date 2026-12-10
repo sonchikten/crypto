@@ -1,10 +1,12 @@
 using Lab.Crypto;
+using Lab.Streaming;
 using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using PaddingMode = Lab.Crypto.PaddingMode;
 
-namespace Lab.Streaming;
+namespace CryptoCourse.Client;
 
 public static class FileCodec
 {

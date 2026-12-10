@@ -1,7 +1,7 @@
 using System;
 using Lab.Crypto;
 
-namespace Lab.Crypto;
+namespace Lab.Streaming;
 
 public class ZerosPadding : PaddingMethod
 {

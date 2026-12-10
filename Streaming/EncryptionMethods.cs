@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Lab.Crypto;
 
-namespace Lab.Crypto;
+namespace Lab.Streaming;
 
 public class ECBMode : EncryptionMethod
 {
